@@ -47,7 +47,7 @@ export function createCombatSystem(scene, ui) {
       spawnSparks(player.pos, 0xffe880, 14, 7.2);
       ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'PARRY!', 'parry');
       if (player.stats.parries === 1) {
-        ui.showDialogue('Miyamoto Musashi', 'Your guard is broken.', 2600);
+        ui.showDialogue('Miyamoto Musashi', 'Your guard is broken.', 2600, { key: 'musashi_parry' });
       }
       return { result: 'parried' };
     }
@@ -130,7 +130,7 @@ export function createCombatSystem(scene, ui) {
         player.condition = Math.max(0, player.condition - player.getWearAmount(baseWear));
         if (prevCond >= 50 && player.condition < 50) {
           ui.showToast('Your blade is rusting! Press [C] to apply Choji Oil.');
-          ui.showDialogue('Miyamoto Musashi', 'Rust creeps along the edge. I need Choji Oil.');
+          ui.showDialogue('Miyamoto Musashi', 'Rust creeps along the edge. I need Choji Oil.', 4000, { key: 'musashi_rust' });
         } else if (prevCond > 0 && player.condition <= 0) {
           ui.showToast('Blade severely dulled! Damage heavily reduced.');
         }

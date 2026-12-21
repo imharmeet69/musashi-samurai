@@ -58,91 +58,57 @@ function tone(c, freqStart, freqEnd, duration, gainPeak, oscType = 'sine', delay
   osc.stop(t + duration + 0.02);
 }
 
-let speechVoices = [];
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    speechVoices = window.speechSynthesis.getVoices();
-  } catch {
-    speechVoices = [];
-  }
-}
-if ('speechSynthesis' in window) {
-  loadVoices();
-  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
-}
+let currentVoice = null;
+const voiceCache = new Map();
 
-function pickVoice(preferDeep = false) {
-  if (!speechVoices.length) loadVoices();
-  const en = speechVoices.filter((v) => /^en/i.test(v.lang));
-  const pool = en.length ? en : speechVoices;
-  if (!pool.length) return null;
-  if (preferDeep) {
-    return pool.find((v) => /male|daniel|david|alex|fred|george|ryan/i.test(v.name)) || pool[0];
+function stopVoice() {
+  if (currentVoice) {
+    try {
+      currentVoice.pause();
+      currentVoice.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    currentVoice = null;
   }
-  return pool.find((v) => /male|david|mark|alex|daniel|guy|ryan/i.test(v.name)) || pool[0];
 }
 
 export const sound = {
   unlock() {
     ensureContext();
-    if ('speechSynthesis' in window) {
-      loadVoices();
-      try {
-        window.speechSynthesis.resume();
-      } catch {
-        // ignore
-      }
-    }
   },
   isMuted() {
     return muted;
   },
   setMuted(val) {
     muted = !!val;
-    if (muted && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if (muted) stopVoice();
   },
-  speak(speaker, text, opts = {}) {
-    if (muted || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-      const utter = new SpeechSynthesisUtterance(text);
-      const s = speaker.toLowerCase();
-      const isDeep = s.includes('kuroda') || s.includes('smith');
-      const voice = pickVoice(isDeep);
-      if (voice) utter.voice = voice;
-
-      if (opts.scream) {
-        utter.pitch = 1.28;
-        utter.rate = 1.22;
-        utter.volume = 1.0;
-      } else if (s.includes('kuroda')) {
-        utter.pitch = 0.58;
-        utter.rate = 0.86;
-        utter.volume = 1.0;
-      } else if (s.includes('smith')) {
-        utter.pitch = 0.76;
-        utter.rate = 0.92;
-        utter.volume = 0.95;
-      } else {
-        utter.pitch = 0.88;
-        utter.rate = 0.96;
-        utter.volume = 0.95;
-      }
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ignore speech synthesis errors on restricted browsers
+  stopVoice,
+  playVoice(key) {
+    if (muted || !key) return;
+    stopVoice();
+    let audio = voiceCache.get(key);
+    if (!audio) {
+      audio = new Audio(`./audio/${key}.mp3`);
+      audio.preload = 'auto';
+      voiceCache.set(key, audio);
     }
+    audio.volume = key === 'enemy_alert' ? 1.0 : 0.92;
+    currentVoice = audio;
+    audio.play().catch(() => {
+      // Autoplay blocked before first user gesture
+    });
+  },
+  speak(_speaker, _text, opts = {}) {
+    if (opts.key) sound.playVoice(opts.key);
   },
   alertShout() {
     const c = ensureContext();
     if (c) {
-      // Urgent sharp shout cue layered under the voice
-      tone(c, 390, 560, 0.12, 0.18, 'sawtooth', 0);
-      tone(c, 520, 290, 0.18, 0.14, 'triangle', 0.1);
+      // Urgent sharp horn cue layered under the shouted MP3
+      tone(c, 390, 560, 0.12, 0.14, 'sawtooth', 0);
+      tone(c, 520, 290, 0.18, 0.1, 'triangle', 0.1);
     }
   },
   swing(heavy = false) {

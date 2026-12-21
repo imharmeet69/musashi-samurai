@@ -80,7 +80,7 @@ function enterGameplay() {
   sound.unlock();
   ui.setLockHint(false);
   ui.showToast('Level 1: Path to the Enemy Castle');
-  ui.showDialogue('Miyamoto Musashi', 'The road north is long. I must keep my steel clean.');
+  ui.showDialogue('Miyamoto Musashi', 'The road north is long. I must keep my steel clean.', 4200, { key: 'musashi_start' });
   requestPointerLockSafe();
 }
 
@@ -88,7 +88,7 @@ function openShop() {
   mode = 'smith';
   exitPointerLockSafe();
   ui.setLockHint(false);
-  ui.showDialogue('Master Weaponsmith', 'Steel remembers every battle. Bring me Ryo, and I will forge it anew.');
+  ui.showDialogue('Master Weaponsmith', 'Steel remembers every battle. Bring me Ryo, and I will forge it anew.', 4500, { key: 'smith_greet' });
   ui.openSmith(player, smith);
 }
 
@@ -427,8 +427,16 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Start with intro cutscene
+// Start with intro cutscene (also unlock narration MP3 on first gesture if autoplay blocked)
 cutscene.start(enterGameplay);
+const unlockOnce = () => {
+  sound.unlock();
+  if (mode === 'cutscene') cutscene.replayCurrentAudio();
+  window.removeEventListener('pointerdown', unlockOnce);
+  window.removeEventListener('keydown', unlockOnce);
+};
+window.addEventListener('pointerdown', unlockOnce);
+window.addEventListener('keydown', unlockOnce);
 
 const clock = new THREE.Clock();
 let totalTime = 0;
@@ -453,14 +461,14 @@ function animate() {
     combat.updatePlayerAttack(dt, player, targets, world);
     const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders, (speaker, pos) => {
       sound.alertShout();
-      ui.showDialogue(speaker, 'OI! ENEMY IS THERE!', 3000, { scream: true });
+      ui.showDialogue(speaker, 'OI! ENEMY IS THERE!', 3000, { key: 'enemy_alert', scream: true });
       ui.spawnFloatingText(pos.clone().add(new THREE.Vector3(0, 2.5, 0)), '!', 'heavy');
     });
     const wasBossEngaged = boss.engaged;
     boss.update(dt, player, combat, totalTime);
     if (!wasBossEngaged && boss.engaged) {
       sound.bossEngaged();
-      ui.showDialogue('Kuroda the Gatekeeper', 'Turn back, ronin! None cross this bridge toward my lord’s castle!', 4600);
+      ui.showDialogue('Kuroda the Gatekeeper', 'Turn back, ronin! None cross this bridge toward my lord’s castle!', 4600, { key: 'boss_intro' });
     }
 
     activeInteract = findInteraction();
@@ -473,7 +481,7 @@ function animate() {
     if (!boss.alive) {
       mode = 'victory';
       sound.victory();
-      ui.showDialogue('Kuroda the Gatekeeper', 'Impossible... the road to the castle lies open...', 4500);
+      ui.showDialogue('Kuroda the Gatekeeper', 'Impossible... the road to the castle lies open...', 4500, { key: 'boss_defeat' });
       exitPointerLockSafe();
       ui.setLockHint(false);
       ui.showEndScreen(true, player);

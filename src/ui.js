@@ -103,7 +103,7 @@ export function createUI(camera) {
   }
 
   function showDialogue(speaker, text, _durationMs = 4200, opts = {}) {
-    // Voice-only dialogues (no banner covering the screen)
+    // Voice-only MP3 dialogues (no banner covering the screen)
     sound.speak(speaker, text, opts);
   }
 
