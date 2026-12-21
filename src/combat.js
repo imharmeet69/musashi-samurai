@@ -123,15 +123,17 @@ export function createCombatSystem(scene, ui) {
         }
       }
 
-      // Every swing wears the blade slightly; hitting steel/armor wears it more
-      const baseWear = isHeavy ? (hitAny ? 6.5 : 3.2) : (hitAny ? 3.4 : 1.5);
-      const prevCond = player.condition;
-      player.condition = Math.max(0, player.condition - player.getWearAmount(baseWear));
-      if (prevCond >= 50 && player.condition < 50) {
-        ui.showToast('Your blade is rusting! Press [C] to apply Choji Oil.');
-        ui.showDialogue('Miyamoto Musashi', 'Rust creeps along the edge. I need Choji Oil.');
-      } else if (prevCond > 0 && player.condition <= 0) {
-        ui.showToast('Blade severely dulled! Damage heavily reduced.');
+      // Blade only wears on actual combat contact (hits or blocks), not empty swings
+      if (hitAny) {
+        const baseWear = isHeavy ? 6.5 : 3.4;
+        const prevCond = player.condition;
+        player.condition = Math.max(0, player.condition - player.getWearAmount(baseWear));
+        if (prevCond >= 50 && player.condition < 50) {
+          ui.showToast('Your blade is rusting! Press [C] to apply Choji Oil.');
+          ui.showDialogue('Miyamoto Musashi', 'Rust creeps along the edge. I need Choji Oil.');
+        } else if (prevCond > 0 && player.condition <= 0) {
+          ui.showToast('Blade severely dulled! Damage heavily reduced.');
+        }
       }
     }
 
