@@ -41,6 +41,16 @@ export function createUI(camera) {
     smithWeaponsList: document.getElementById('smith-weapons-list'),
     btnCloseSmith: document.getElementById('btn-close-smith'),
 
+    btnPause: document.getElementById('btn-pause'),
+    pauseModal: document.getElementById('pause-modal'),
+    btnResume: document.getElementById('btn-resume'),
+    btnToggleControls: document.getElementById('btn-toggle-controls'),
+    controlSettingsPanel: document.getElementById('control-settings-panel'),
+    settingSensitivity: document.getElementById('setting-sensitivity'),
+    sensValue: document.getElementById('sens-value'),
+    settingInvertY: document.getElementById('setting-invert-y'),
+    minimapCanvas: document.getElementById('minimap-canvas'),
+
     endOverlay: document.getElementById('end-overlay'),
     endStamp: document.getElementById('end-stamp'),
     endTitle: document.getElementById('end-title'),
@@ -271,6 +281,104 @@ export function createUI(camera) {
     el.endOverlay.classList.add('hidden');
   }
 
+  function openPause() {
+    el.pauseModal.classList.remove('hidden');
+    el.controlSettingsPanel.classList.add('hidden');
+  }
+
+  function closePause() {
+    el.pauseModal.classList.add('hidden');
+  }
+
+  function toggleControlSettings() {
+    el.controlSettingsPanel.classList.toggle('hidden');
+  }
+
+  const mmCtx = el.minimapCanvas ? el.minimapCanvas.getContext('2d') : null;
+
+  function drawMinimap(player, enemies, boss, smith, world) {
+    if (!mmCtx) return;
+    const w = el.minimapCanvas.width;
+    const h = el.minimapCanvas.height;
+
+    const minX = -42;
+    const maxX = 42;
+    const minZ = -78;
+    const maxZ = 76;
+    const toX = (wx) => ((wx - minX) / (maxX - minX)) * w;
+    const toY = (wz) => ((wz - minZ) / (maxZ - minZ)) * h;
+
+    // Background valley parchment-dark map
+    mmCtx.fillStyle = '#1b1612';
+    mmCtx.fillRect(0, 0, w, h);
+
+    // Subtle ravine strip at top (bridge area)
+    mmCtx.fillStyle = '#253339';
+    mmCtx.fillRect(0, toY(-90), w, Math.max(8, toY(-72) - toY(-90)));
+
+    // Road line
+    mmCtx.strokeStyle = '#6f583e';
+    mmCtx.lineWidth = 7;
+    mmCtx.lineCap = 'round';
+    mmCtx.beginPath();
+    for (let z = 68; z >= -74; z -= 4) {
+      const rx = world.roadCenterX(z);
+      if (z === 68) mmCtx.moveTo(toX(rx), toY(z));
+      else mmCtx.lineTo(toX(rx), toY(z));
+    }
+    mmCtx.stroke();
+
+    // Allied castle safe zone marker (south)
+    mmCtx.fillStyle = '#3b6a94';
+    mmCtx.fillRect(toX(-8), toY(68), toX(8) - toX(-8), 6);
+
+    // Weaponsmith forge icon
+    mmCtx.fillStyle = '#e0b354';
+    mmCtx.fillRect(toX(smith.pos.x) - 3, toY(smith.pos.z) - 3, 6, 6);
+
+    // Patrolling enemies (NO hidden Choji Oil icons on minimap!)
+    mmCtx.fillStyle = '#d44535';
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      mmCtx.beginPath();
+      mmCtx.arc(toX(e.pos.x), toY(e.pos.z), e.type === 'samurai' ? 3.2 : 2.3, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+
+    // Boss diamond marker
+    if (boss.alive) {
+      const bx = toX(boss.pos.x);
+      const by = toY(boss.pos.z);
+      mmCtx.fillStyle = '#ff5b42';
+      mmCtx.beginPath();
+      mmCtx.moveTo(bx, by - 5.5);
+      mmCtx.lineTo(bx + 5, by);
+      mmCtx.lineTo(bx, by + 5.5);
+      mmCtx.lineTo(bx - 5, by);
+      mmCtx.closePath();
+      mmCtx.fill();
+    }
+
+    // Player directional triangle
+    const px = toX(player.pos.x);
+    const py = toY(player.pos.z);
+    mmCtx.save();
+    mmCtx.translate(px, py);
+    // In world coords, -Z is north (up on map), +X is east (right on map)
+    mmCtx.rotate(Math.atan2(Math.sin(player.facingYaw), -Math.cos(player.facingYaw)));
+    mmCtx.fillStyle = '#f6eedc';
+    mmCtx.strokeStyle = '#120e0b';
+    mmCtx.lineWidth = 1.2;
+    mmCtx.beginPath();
+    mmCtx.moveTo(0, -5.5);
+    mmCtx.lineTo(4, 4);
+    mmCtx.lineTo(-4, 4);
+    mmCtx.closePath();
+    mmCtx.fill();
+    mmCtx.stroke();
+    mmCtx.restore();
+  }
+
   return {
     el,
     showCutscene,
@@ -285,6 +393,10 @@ export function createUI(camera) {
     updateHUD,
     openSmith,
     closeSmith,
+    openPause,
+    closePause,
+    toggleControlSettings,
+    drawMinimap,
     showEndScreen,
     hideEndScreen,
   };

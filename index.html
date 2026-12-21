@@ -64,11 +64,20 @@
         </div>
       </div>
 
-      <!-- Top-right: Objective & Controls hint -->
-      <div class="hud-panel hud-top-right">
-        <div class="objective-label">OBJECTIVE</div>
-        <div id="objective-text" class="objective-text">Reach the Fortified Bridge &amp; defeat the Gatekeeper</div>
-        <div id="enemy-count" class="enemy-count">Enemies nearby: 0</div>
+      <!-- Top-right: Minimap, Pause & Objective -->
+      <div class="hud-top-right-wrap">
+        <div class="minimap-row">
+          <button id="btn-pause" class="pause-btn" type="button" title="Pause [P / Esc]">Pause</button>
+          <div class="minimap-card">
+            <canvas id="minimap-canvas" width="152" height="152"></canvas>
+            <span class="minimap-n">N</span>
+          </div>
+        </div>
+        <div class="hud-panel hud-top-right">
+          <div class="objective-label">OBJECTIVE</div>
+          <div id="objective-text" class="objective-text">Reach the Fortified Bridge &amp; defeat the Gatekeeper</div>
+          <div id="enemy-count" class="enemy-count">Enemies nearby: 0</div>
+        </div>
       </div>
 
       <!-- Bottom-left: Quick Slots -->
@@ -150,6 +159,47 @@
         <div class="modal-footer">
           <span class="footer-note">Press [E] or [Esc] to return</span>
           <button id="btn-close-smith" class="btn-primary">Leave Forge</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal (Resume + Control Settings only) -->
+    <div id="pause-modal" class="modal hidden">
+      <div class="modal-card pause-card">
+        <div class="modal-header">
+          <div>
+            <div class="jp-mini">一時停止</div>
+            <h2>Paused</h2>
+          </div>
+        </div>
+
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn-primary pause-resume-btn" type="button">Resume</button>
+          <button id="btn-toggle-controls" class="btn-ghost pause-controls-btn" type="button">Control Settings</button>
+        </div>
+
+        <div id="control-settings-panel" class="control-settings hidden">
+          <label class="setting-row">
+            <span>Mouse Sensitivity</span>
+            <span id="sens-value" class="setting-val">1.0×</span>
+          </label>
+          <input id="setting-sensitivity" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+
+          <label class="setting-check">
+            <input id="setting-invert-y" type="checkbox" />
+            <span>Invert Camera Vertical (Y)</span>
+          </label>
+
+          <div class="keybind-list">
+            <div><span>Move</span><strong>WASD / Arrows</strong></div>
+            <div><span>Sprint</span><strong>Shift</strong></div>
+            <div><span>Dodge / Roll</span><strong>Space</strong></div>
+            <div><span>Light / Heavy Attack</span><strong>LMB / RMB</strong></div>
+            <div><span>Block / Parry</span><strong>Q / F</strong></div>
+            <div><span>Onigiri / Choji Oil</span><strong>H / C</strong></div>
+            <div><span>Interact</span><strong>E</strong></div>
+            <div><span>Pause</span><strong>P / Esc</strong></div>
+          </div>
         </div>
       </div>
     </div>

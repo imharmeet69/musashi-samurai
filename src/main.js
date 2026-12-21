@@ -30,12 +30,16 @@ const boss = createBoss(scene);
 const smith = createWeaponsmith(scene, world.colliders);
 const cutscene = createCutscene(camera, ui);
 
-// Game state: 'cutscene' | 'playing' | 'smith' | 'victory' | 'defeat'
+// Game state: 'cutscene' | 'playing' | 'smith' | 'paused' | 'victory' | 'defeat'
 let mode = 'cutscene';
 const keys = {};
 let isPointerLocked = false;
 let activeInteract = null;
 let draggingFallback = false;
+const controlSettings = {
+  sensitivity: 1.0,
+  invertY: false,
+};
 
 function requestPointerLockSafe() {
   if (mode !== 'playing') return;
@@ -71,6 +75,23 @@ function openShop() {
 function closeShop() {
   mode = 'playing';
   ui.closeSmith();
+  requestPointerLockSafe();
+}
+
+function pauseGame() {
+  if (mode !== 'playing') return;
+  mode = 'paused';
+  for (const k of Object.keys(keys)) keys[k] = false;
+  player.blocking = false;
+  exitPointerLockSafe();
+  ui.setLockHint(false);
+  ui.openPause();
+}
+
+function resumeGame() {
+  if (mode !== 'paused') return;
+  mode = 'playing';
+  ui.closePause();
   requestPointerLockSafe();
 }
 
@@ -134,6 +155,16 @@ ui.el.btnSkip.addEventListener('click', () => cutscene.skip());
 ui.el.btnBegin.addEventListener('click', () => cutscene.skip());
 ui.el.btnCloseSmith.addEventListener('click', () => closeShop());
 ui.el.btnRestart.addEventListener('click', () => restartGame());
+ui.el.btnPause.addEventListener('click', () => pauseGame());
+ui.el.btnResume.addEventListener('click', () => resumeGame());
+ui.el.btnToggleControls.addEventListener('click', () => ui.toggleControlSettings());
+ui.el.settingSensitivity.addEventListener('input', (e) => {
+  controlSettings.sensitivity = parseFloat(e.target.value);
+  ui.el.sensValue.textContent = `${controlSettings.sensitivity.toFixed(1)}×`;
+});
+ui.el.settingInvertY.addEventListener('change', (e) => {
+  controlSettings.invertY = e.target.checked;
+});
 
 // Pointer Lock events
 document.addEventListener('pointerlockchange', () => {
@@ -144,8 +175,10 @@ document.addEventListener('pointerlockchange', () => {
 window.addEventListener('mousemove', (e) => {
   if (mode !== 'playing') return;
   if (isPointerLocked || draggingFallback) {
-    player.camYaw -= e.movementX * 0.0028;
-    player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + e.movementY * 0.0022));
+    const sens = controlSettings.sensitivity;
+    const ySign = controlSettings.invertY ? -1 : 1;
+    player.camYaw -= e.movementX * 0.0028 * sens;
+    player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + e.movementY * 0.0022 * sens * ySign));
   }
 });
 
@@ -182,7 +215,17 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (mode === 'paused') {
+    if (e.code === 'KeyP' || e.code === 'Escape') resumeGame();
+    return;
+  }
+
   if (mode !== 'playing') return;
+
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    pauseGame();
+    return;
+  }
 
   if (e.code === 'Space') {
     e.preventDefault();
@@ -250,6 +293,7 @@ function animate() {
     activeInteract = findInteraction();
     ui.setInteractPrompt(activeInteract ? activeInteract.label : null);
     ui.updateHUD(player, boss, nearbyCount);
+    ui.drawMinimap(player, enemies.list, boss, smith, world);
     ui.updateFloatingTexts(dt);
 
     if (!boss.alive) {
