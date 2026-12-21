@@ -37,6 +37,8 @@ const keys = {};
 let isPointerLocked = false;
 let activeInteract = null;
 let draggingFallback = false;
+let lastMouseX = null;
+let lastMouseY = null;
 const controlSettings = {
   sensitivity: 1.0,
   invertY: false,
@@ -212,17 +214,35 @@ ui.el.settingMute.addEventListener('change', (e) => {
 // Pointer Lock events
 document.addEventListener('pointerlockchange', () => {
   isPointerLocked = document.pointerLockElement === renderer.domElement;
+  lastMouseX = null;
+  lastMouseY = null;
   ui.setLockHint(mode === 'playing' && !isPointerLocked);
 });
 
 window.addEventListener('mousemove', (e) => {
-  if (mode !== 'playing') return;
-  if (isPointerLocked || draggingFallback) {
-    const sens = controlSettings.sensitivity;
-    const ySign = controlSettings.invertY ? -1 : 1;
+  if (mode !== 'playing' || isTouchDevice) return;
+  const sens = controlSettings.sensitivity;
+  const ySign = controlSettings.invertY ? -1 : 1;
+
+  if (isPointerLocked) {
     player.camYaw -= e.movementX * 0.0028 * sens;
     player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + e.movementY * 0.0022 * sens * ySign));
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    return;
   }
+
+  // Smooth free-look fallback when Pointer Lock isn't active (works while moving with WASD!)
+  if (lastMouseX !== null && lastMouseY !== null) {
+    const dx = e.clientX - lastMouseX;
+    const dy = e.clientY - lastMouseY;
+    if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+      player.camYaw -= dx * 0.0032 * sens;
+      player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + dy * 0.0024 * sens * ySign));
+    }
+  }
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
 });
 
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -366,39 +386,45 @@ joystickZone.addEventListener('touchend', (e) => {
 });
 joystickZone.addEventListener('touchcancel', resetJoystick);
 
-// Touch camera drag on canvas
+// Touch camera drag on canvas (multi-touch safe while moving with thumbstick!)
 let camTouchId = null;
 let camLastX = 0;
 let camLastY = 0;
 renderer.domElement.addEventListener('touchstart', (e) => {
   if (mode !== 'playing' || camTouchId !== null) return;
-  const t = e.changedTouches[0];
-  camTouchId = t.identifier;
-  camLastX = t.clientX;
-  camLastY = t.clientY;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) continue;
+    camTouchId = t.identifier;
+    camLastX = t.clientX;
+    camLastY = t.clientY;
+    break;
+  }
 }, { passive: true });
 renderer.domElement.addEventListener('touchmove', (e) => {
   if (mode !== 'playing' || camTouchId === null) return;
   for (const t of e.changedTouches) {
     if (t.identifier === camTouchId) {
+      e.preventDefault();
       const dx = t.clientX - camLastX;
       const dy = t.clientY - camLastY;
       camLastX = t.clientX;
       camLastY = t.clientY;
       const sens = controlSettings.sensitivity;
       const ySign = controlSettings.invertY ? -1 : 1;
-      player.camYaw -= dx * 0.006 * sens;
-      player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + dy * 0.0045 * sens * ySign));
+      player.camYaw -= dx * 0.0062 * sens;
+      player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + dy * 0.0046 * sens * ySign));
     }
   }
-}, { passive: true });
+}, { passive: false });
 renderer.domElement.addEventListener('touchend', (e) => {
   for (const t of e.changedTouches) {
     if (t.identifier === camTouchId) camTouchId = null;
   }
 });
-renderer.domElement.addEventListener('touchcancel', () => {
-  camTouchId = null;
+renderer.domElement.addEventListener('touchcancel', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) camTouchId = null;
+  }
 });
 
 // Mobile action buttons

@@ -368,7 +368,7 @@ export function createPlayer(scene) {
 
     updateBladeVisuals();
 
-    // Third-person orbit camera
+    // Third-person orbit camera (smooth, frame-rate-independent while moving & turning)
     const camDist = 7.4;
     const camHeight = 2.8 + Math.sin(state.camPitch) * 3.8;
     const horizDist = Math.cos(state.camPitch) * camDist;
@@ -380,7 +380,8 @@ export function createPlayer(scene) {
     const groundAtCam = getTerrainHeight(targetCamPos.x, targetCamPos.z) + 1.1;
     if (targetCamPos.y < groundAtCam) targetCamPos.y = groundAtCam;
 
-    camera.position.lerp(targetCamPos, Math.min(1, dt * 14));
+    const camAlpha = 1 - Math.exp(-18 * dt);
+    camera.position.lerp(targetCamPos, camAlpha);
     camera.lookAt(state.pos.x, state.pos.y + 1.65, state.pos.z);
   }
 
