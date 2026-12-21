@@ -90,7 +90,7 @@ export const sound = {
     stopVoice();
     let audio = voiceCache.get(key);
     if (!audio) {
-      audio = new Audio(`./audio/${key}.mp3`);
+      audio = new Audio(`./audio/${key}.mp3?v=2`);
       audio.preload = 'auto';
       voiceCache.set(key, audio);
     }
