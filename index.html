@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Musashi — Path to the Enemy Castle</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <!-- Floating Damage Numbers Layer -->
+    <div id="floating-layer"></div>
+
+    <!-- Cinematic Intro / Cutscene Overlay -->
+    <div id="cutscene-overlay" class="overlay">
+      <div class="letterbox letterbox-top"></div>
+      <div class="letterbox letterbox-bottom"></div>
+
+      <div id="cutscene-title" class="cutscene-title">
+        <div class="jp-stamp">武蔵</div>
+        <h1>PATH TO THE ENEMY CASTLE</h1>
+        <p class="subtitle-small">Level 1 — Outskirts of the Valley</p>
+      </div>
+
+      <div id="cutscene-caption" class="cutscene-caption hidden">
+        <p id="caption-text"></p>
+      </div>
+
+      <div class="cutscene-controls">
+        <button id="btn-skip-cutscene" class="btn-ghost">Skip Intro [Space]</button>
+        <button id="btn-begin-journey" class="btn-primary hidden">Begin Journey</button>
+      </div>
+    </div>
+
+    <!-- Minimalist Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top-left: HP, Sword Condition / Rust, Gold -->
+      <div class="hud-panel hud-top-left">
+        <div class="stat-row">
+          <span class="stat-label">HP</span>
+          <div class="bar-track hp-track">
+            <div id="hp-fill" class="bar-fill hp-fill"></div>
+          </div>
+          <span id="hp-text" class="stat-val">100/100</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">BLADE</span>
+          <div class="bar-track blade-track">
+            <div id="blade-fill" class="bar-fill blade-fill"></div>
+          </div>
+          <span id="blade-text" class="stat-val">100%</span>
+        </div>
+
+        <div class="rust-row">
+          <span id="weapon-name" class="weapon-name">Ronin Uchigatana Lv.1</span>
+          <span id="rust-badge" class="rust-badge hidden">RUSTED</span>
+        </div>
+
+        <div class="gold-row">
+          <span class="coin-icon">●</span>
+          <span id="gold-text">30 Ryo</span>
+        </div>
+      </div>
+
+      <!-- Top-right: Objective & Controls hint -->
+      <div class="hud-panel hud-top-right">
+        <div class="objective-label">OBJECTIVE</div>
+        <div id="objective-text" class="objective-text">Reach the Fortified Bridge &amp; defeat the Gatekeeper</div>
+        <div id="enemy-count" class="enemy-count">Enemies nearby: 0</div>
+      </div>
+
+      <!-- Bottom-left: Quick Slots -->
+      <div class="quick-slots">
+        <div class="slot" id="slot-onigiri">
+          <span class="slot-key">H</span>
+          <div class="slot-icon icon-onigiri">▲</div>
+          <div class="slot-meta">
+            <span class="slot-name">Onigiri</span>
+            <span id="onigiri-count" class="slot-count">x2</span>
+          </div>
+        </div>
+        <div class="slot" id="slot-oil">
+          <span class="slot-key">C</span>
+          <div class="slot-icon icon-oil">◈</div>
+          <div class="slot-meta">
+            <span class="slot-name">Choji Oil</span>
+            <span id="oil-count" class="slot-count">x1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-center: Contextual Prompt & Boss Bar -->
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <span class="key-pill">E</span>
+        <span id="interact-text">Interact</span>
+      </div>
+
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-name-row">
+          <span id="boss-name">KURODA THE GATEKEEPER</span>
+          <span id="boss-hp-text"></span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="boss-hp-fill" class="boss-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- Subtle bottom-right controls legend -->
+      <div class="controls-hint">
+        WASD Move · Shift Sprint · Space Dodge · LMB/RMB Attack · Q/F Block/Parry · E Interact
+      </div>
+    </div>
+
+    <!-- Pointer Lock Notice -->
+    <div id="lock-hint" class="lock-hint hidden">Click to control camera</div>
+
+    <!-- Weaponsmith Modal -->
+    <div id="smith-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="jp-mini">鍛冶屋</div>
+            <h2>Master Weaponsmith</h2>
+            <p class="modal-sub">“A rusty blade fails its master. Spend your Ryo wisely.”</p>
+          </div>
+          <div class="smith-gold">
+            <span class="coin-icon">●</span>
+            <span id="smith-gold-text">30 Ryo</span>
+          </div>
+        </div>
+
+        <div class="smith-sections">
+          <section class="smith-section">
+            <h3>Forge &amp; Supplies</h3>
+            <div id="smith-upgrade-card" class="smith-item"></div>
+            <div id="smith-supplies-list" class="smith-list"></div>
+          </section>
+
+          <section class="smith-section">
+            <h3>Forged Katanas</h3>
+            <div id="smith-weapons-list" class="smith-list"></div>
+          </section>
+        </div>
+
+        <div class="modal-footer">
+          <span class="footer-note">Press [E] or [Esc] to return</span>
+          <button id="btn-close-smith" class="btn-primary">Leave Forge</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Overlay -->
+    <div id="end-overlay" class="overlay end-overlay hidden">
+      <div class="end-card">
+        <div id="end-stamp" class="jp-stamp">勝</div>
+        <h2 id="end-title">Region Cleared</h2>
+        <p id="end-subtitle">Closer to the Enemy Castle</p>
+        <div id="end-stats" class="end-stats"></div>
+        <button id="btn-restart" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

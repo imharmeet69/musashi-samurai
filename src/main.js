@@ -1,0 +1,273 @@
+import * as THREE from 'three';
+import { createWorld } from './world.js';
+import { createPlayer } from './player.js';
+import { createCombatSystem } from './combat.js';
+import { createEnemies } from './enemies.js';
+import { createBoss } from './boss.js';
+import { createWeaponsmith } from './smith.js';
+import { createCutscene } from './cutscene.js';
+import { createUI } from './ui.js';
+
+const container = document.getElementById('game-container');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
+
+const ui = createUI(camera);
+const world = createWorld(scene);
+const player = createPlayer(scene);
+const combat = createCombatSystem(scene, ui);
+const enemies = createEnemies(scene);
+const boss = createBoss(scene);
+const smith = createWeaponsmith(scene, world.colliders);
+const cutscene = createCutscene(camera, ui);
+
+// Game state: 'cutscene' | 'playing' | 'smith' | 'victory' | 'defeat'
+let mode = 'cutscene';
+const keys = {};
+let isPointerLocked = false;
+let activeInteract = null;
+let draggingFallback = false;
+
+function requestPointerLockSafe() {
+  if (mode !== 'playing') return;
+  try {
+    if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
+      renderer.domElement.requestPointerLock();
+    }
+  } catch {
+    // Fallback drag-to-orbit works if pointer lock is blocked
+  }
+}
+
+function exitPointerLockSafe() {
+  if (document.pointerLockElement) {
+    document.exitPointerLock();
+  }
+}
+
+function enterGameplay() {
+  mode = 'playing';
+  ui.setLockHint(false);
+  ui.showToast('Level 1: Path to the Enemy Castle');
+  requestPointerLockSafe();
+}
+
+function openShop() {
+  mode = 'smith';
+  exitPointerLockSafe();
+  ui.setLockHint(false);
+  ui.openSmith(player, smith);
+}
+
+function closeShop() {
+  mode = 'playing';
+  ui.closeSmith();
+  requestPointerLockSafe();
+}
+
+function restartGame() {
+  ui.hideEndScreen();
+  player.reset();
+  enemies.reset();
+  boss.reset();
+  // Respawn hidden world pickups cleanly
+  for (const p of world.pickups) {
+    p.collected = false;
+    p.mesh.visible = true;
+  }
+  ui.el.hud.classList.remove('hidden');
+  mode = 'playing';
+  ui.showToast('New journey begun. Forge ahead!');
+  requestPointerLockSafe();
+}
+
+function findInteraction() {
+  const smithDist = Math.hypot(player.pos.x - smith.pos.x, player.pos.z - smith.pos.z);
+  if (smithDist < 4.8) {
+    return { kind: 'smith', label: 'Talk to Weaponsmith' };
+  }
+  let closest = null;
+  let bestDist = 2.9;
+  for (const p of world.pickups) {
+    if (p.collected) continue;
+    const d = Math.hypot(player.pos.x - p.x, player.pos.z - p.z);
+    if (d < bestDist) {
+      bestDist = d;
+      closest = p;
+    }
+  }
+  if (closest) {
+    return { kind: 'pickup', pickup: closest, label: `Pick up ${closest.label}` };
+  }
+  return null;
+}
+
+function handleInteract() {
+  if (!activeInteract) return;
+  if (activeInteract.kind === 'smith') {
+    openShop();
+  } else if (activeInteract.kind === 'pickup') {
+    const p = activeInteract.pickup;
+    p.collected = true;
+    p.mesh.visible = false;
+    if (p.type === 'choji_oil') {
+      player.chojiOil += 1;
+      ui.showToast('Found Choji Oil! Press [C] to clean your blade.');
+    } else {
+      player.onigiri += 1;
+      ui.showToast('Found Onigiri! Press [H] to restore HP.');
+    }
+  }
+}
+
+// Button listeners
+ui.el.btnSkip.addEventListener('click', () => cutscene.skip());
+ui.el.btnBegin.addEventListener('click', () => cutscene.skip());
+ui.el.btnCloseSmith.addEventListener('click', () => closeShop());
+ui.el.btnRestart.addEventListener('click', () => restartGame());
+
+// Pointer Lock events
+document.addEventListener('pointerlockchange', () => {
+  isPointerLocked = document.pointerLockElement === renderer.domElement;
+  ui.setLockHint(mode === 'playing' && !isPointerLocked);
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (mode !== 'playing') return;
+  if (isPointerLocked || draggingFallback) {
+    player.camYaw -= e.movementX * 0.0028;
+    player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + e.movementY * 0.0022));
+  }
+});
+
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (mode !== 'playing') return;
+  if (!isPointerLocked) {
+    requestPointerLockSafe();
+    if (e.button === 1) draggingFallback = true;
+  }
+  if (e.button === 0) {
+    combat.startAttack(player, 'light');
+  } else if (e.button === 2) {
+    combat.startAttack(player, 'heavy');
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  draggingFallback = false;
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat && ['Space', 'KeyE', 'KeyH', 'KeyC', 'Digit1', 'Digit2', 'KeyQ', 'KeyF'].includes(e.code)) return;
+  keys[e.code] = true;
+
+  if (mode === 'cutscene') {
+    if (e.code === 'Space' || e.code === 'Enter') cutscene.skip();
+    return;
+  }
+
+  if (mode === 'smith') {
+    if (e.code === 'KeyE' || e.code === 'Escape') closeShop();
+    return;
+  }
+
+  if (mode !== 'playing') return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    player.startRoll(keys);
+  } else if (e.code === 'KeyQ' || e.code === 'KeyF') {
+    player.blocking = true;
+    player.parryWindow = 0.24;
+  } else if (e.code === 'KeyH' || e.code === 'Digit1') {
+    const res = player.eatOnigiri();
+    ui.showToast(res.msg);
+    if (res.ok) {
+      ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), `+${res.heal} HP`, 'heal');
+    }
+  } else if (e.code === 'KeyC' || e.code === 'Digit2') {
+    const res = player.applyChojiOil();
+    ui.showToast(res.msg);
+    if (res.ok) {
+      ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'CLEANED!', 'oil');
+    }
+  } else if (e.code === 'KeyE') {
+    handleInteract();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (e.code === 'KeyQ' || e.code === 'KeyF') {
+    player.blocking = false;
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Start with intro cutscene
+cutscene.start(enterGameplay);
+
+const clock = new THREE.Clock();
+let totalTime = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  totalTime += dt;
+
+  world.update(dt, totalTime);
+  smith.update(dt, totalTime);
+  combat.updateParticles(dt);
+
+  if (mode === 'cutscene') {
+    cutscene.update(dt);
+    // Keep Musashi grounded at spawn gate during intro
+    player.mesh.position.copy(player.pos);
+    player.mesh.rotation.y = player.facingYaw;
+  } else if (mode === 'playing') {
+    player.update(dt, keys, world.colliders, camera, true);
+    const targets = [...enemies.list, boss];
+    combat.updatePlayerAttack(dt, player, targets, world);
+    const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders);
+    boss.update(dt, player, combat, totalTime);
+
+    activeInteract = findInteraction();
+    ui.setInteractPrompt(activeInteract ? activeInteract.label : null);
+    ui.updateHUD(player, boss, nearbyCount);
+    ui.updateFloatingTexts(dt);
+
+    if (!boss.alive) {
+      mode = 'victory';
+      exitPointerLockSafe();
+      ui.setLockHint(false);
+      ui.showEndScreen(true, player);
+    } else if (player.hp <= 0) {
+      mode = 'defeat';
+      exitPointerLockSafe();
+      ui.setLockHint(false);
+      ui.showEndScreen(false, player);
+    }
+  } else if (mode === 'smith') {
+    ui.updateFloatingTexts(dt);
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
