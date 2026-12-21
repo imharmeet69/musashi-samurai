@@ -33,6 +33,7 @@ body {
 #game-container {
   position: fixed;
   inset: 0;
+  touch-action: none;
 }
 
 #game-container canvas {
@@ -391,6 +392,8 @@ body {
   border: 1px solid var(--border);
   border-radius: 4px;
   min-width: 128px;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .slot-key {
@@ -504,6 +507,154 @@ body {
   color: rgba(239, 227, 204, 0.62);
   letter-spacing: 0.04em;
   text-shadow: 0 1px 4px #000;
+}
+
+/* Mobile Touch Controls */
+.mobile-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+}
+
+.joystick-zone {
+  position: absolute;
+  left: 18px;
+  bottom: 84px;
+  width: 132px;
+  height: 132px;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-base {
+  position: relative;
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  background: rgba(16, 13, 11, 0.45);
+  border: 2px solid rgba(224, 179, 84, 0.45);
+}
+
+.joystick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(239, 227, 204, 0.85), rgba(224, 179, 84, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+
+.mobile-actions {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.mbtn {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 50%;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--parchment);
+  background: rgba(16, 13, 11, 0.68);
+  border: 1.5px solid var(--border-gold);
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+
+.mbtn:active,
+.mbtn.active {
+  background: rgba(224, 179, 84, 0.42);
+  transform: scale(0.94);
+}
+
+.mbtn-attack {
+  width: 64px;
+  height: 64px;
+  background: rgba(201, 59, 43, 0.78);
+  border-color: #f0806e;
+  font-size: 0.82rem;
+}
+
+.mbtn-heavy {
+  width: 56px;
+  height: 56px;
+  background: rgba(138, 42, 28, 0.76);
+  border-color: #e09a54;
+}
+
+.mbtn-interact {
+  background: rgba(224, 179, 84, 0.88);
+  color: #16110d;
+  border-color: #fff2c6;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .hud-top-left {
+    top: 10px;
+    left: 10px;
+    min-width: 196px;
+    padding: 8px 10px;
+  }
+  .hud-top-right-wrap {
+    top: 10px;
+    right: 10px;
+  }
+  .minimap-card {
+    width: 108px;
+    height: 108px;
+  }
+  #minimap-canvas {
+    width: 102px;
+    height: 102px;
+  }
+  .hud-top-right {
+    display: none;
+  }
+  .quick-slots {
+    bottom: 14px;
+    left: 14px;
+    gap: 8px;
+  }
+  .slot {
+    min-width: 96px;
+    padding: 6px 10px;
+  }
+  .controls-hint,
+  .lock-hint {
+    display: none !important;
+  }
+  .boss-hud {
+    bottom: 196px;
+    width: 88vw;
+  }
+  .interact-prompt {
+    bottom: 148px;
+    font-size: 0.8rem;
+  }
 }
 
 .lock-hint {

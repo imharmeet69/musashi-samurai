@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Musashi — Path to the Enemy Castle</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -122,6 +122,24 @@
       <!-- Subtle bottom-right controls legend -->
       <div class="controls-hint">
         WASD Move · Shift Sprint · Space Dodge · LMB/RMB Attack · Q/F Block/Parry · E Interact
+      </div>
+
+      <!-- Mobile Touch Controls (shown on touch devices) -->
+      <div id="mobile-controls" class="mobile-controls hidden">
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <div class="mobile-actions">
+          <button id="mbtn-interact" class="mbtn mbtn-interact hidden" type="button">E</button>
+          <button id="mbtn-sprint" class="mbtn mbtn-small" type="button">RUN</button>
+          <button id="mbtn-block" class="mbtn mbtn-small" type="button">BLK</button>
+          <button id="mbtn-roll" class="mbtn mbtn-small" type="button">ROL</button>
+          <button id="mbtn-heavy" class="mbtn mbtn-heavy" type="button">HVY</button>
+          <button id="mbtn-attack" class="mbtn mbtn-attack" type="button">ATK</button>
+        </div>
       </div>
     </div>
 

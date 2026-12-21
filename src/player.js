@@ -297,9 +297,13 @@ export function createPlayer(scene) {
       if (keys['KeyS'] || keys['ArrowDown']) move.sub(forward);
       if (keys['KeyD'] || keys['ArrowRight']) move.sub(right);
       if (keys['KeyA'] || keys['ArrowLeft']) move.add(right);
+      if (keys._joyX || keys._joyY) {
+        move.addScaledVector(forward, -keys._joyY);
+        move.addScaledVector(right, -keys._joyX);
+      }
     }
 
-    const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+    const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys._sprintToggle);
     const isMoving = move.lengthSq() > 0.001;
 
     if (state.rolling) {
@@ -389,6 +393,10 @@ export function createPlayer(scene) {
     if (keys['KeyS'] || keys['ArrowDown']) dir.sub(forward);
     if (keys['KeyD'] || keys['ArrowRight']) dir.sub(right);
     if (keys['KeyA'] || keys['ArrowLeft']) dir.add(right);
+    if (keys._joyX || keys._joyY) {
+      dir.addScaledVector(forward, -keys._joyY);
+      dir.addScaledVector(right, -keys._joyX);
+    }
     if (dir.lengthSq() < 0.001) {
       dir.set(Math.sin(state.facingYaw), 0, Math.cos(state.facingYaw));
     } else {

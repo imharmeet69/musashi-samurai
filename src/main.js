@@ -40,9 +40,25 @@ const controlSettings = {
   sensitivity: 1.0,
   invertY: false,
 };
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const mobileControlsEl = document.getElementById('mobile-controls');
+const joystickZone = document.getElementById('joystick-zone');
+const joystickKnob = document.getElementById('joystick-knob');
+const mbtnAttack = document.getElementById('mbtn-attack');
+const mbtnHeavy = document.getElementById('mbtn-heavy');
+const mbtnBlock = document.getElementById('mbtn-block');
+const mbtnRoll = document.getElementById('mbtn-roll');
+const mbtnSprint = document.getElementById('mbtn-sprint');
+const mbtnInteract = document.getElementById('mbtn-interact');
+const slotOnigiri = document.getElementById('slot-onigiri');
+const slotOil = document.getElementById('slot-oil');
+
+if (isTouchDevice && mobileControlsEl) {
+  mobileControlsEl.classList.remove('hidden');
+}
 
 function requestPointerLockSafe() {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || isTouchDevice) return;
   try {
     if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
       renderer.domElement.requestPointerLock();
@@ -257,6 +273,142 @@ window.addEventListener('keyup', (e) => {
   }
 });
 
+// Tappable quick slots (works great on both mobile & desktop)
+slotOnigiri.addEventListener('click', () => {
+  if (mode !== 'playing') return;
+  const res = player.eatOnigiri();
+  ui.showToast(res.msg);
+  if (res.ok) {
+    ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), `+${res.heal} HP`, 'heal');
+  }
+});
+slotOil.addEventListener('click', () => {
+  if (mode !== 'playing') return;
+  const res = player.applyChojiOil();
+  ui.showToast(res.msg);
+  if (res.ok) {
+    ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'CLEANED!', 'oil');
+  }
+});
+
+// Virtual thumbstick for mobile movement
+let joyTouchId = null;
+const joyMaxR = 40;
+function updateJoystick(clientX, clientY) {
+  const rect = joystickZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > joyMaxR) {
+    dx = (dx / dist) * joyMaxR;
+    dy = (dy / dist) * joyMaxR;
+  }
+  joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  keys._joyX = dx / joyMaxR;
+  keys._joyY = dy / joyMaxR;
+}
+function resetJoystick() {
+  joyTouchId = null;
+  keys._joyX = 0;
+  keys._joyY = 0;
+  joystickKnob.style.transform = 'translate(-50%, -50%)';
+}
+joystickZone.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (joyTouchId !== null) return;
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoystick(t.clientX, t.clientY);
+}, { passive: false });
+joystickZone.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+  }
+}, { passive: false });
+joystickZone.addEventListener('touchend', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) resetJoystick();
+  }
+});
+joystickZone.addEventListener('touchcancel', resetJoystick);
+
+// Touch camera drag on canvas
+let camTouchId = null;
+let camLastX = 0;
+let camLastY = 0;
+renderer.domElement.addEventListener('touchstart', (e) => {
+  if (mode !== 'playing' || camTouchId !== null) return;
+  const t = e.changedTouches[0];
+  camTouchId = t.identifier;
+  camLastX = t.clientX;
+  camLastY = t.clientY;
+}, { passive: true });
+renderer.domElement.addEventListener('touchmove', (e) => {
+  if (mode !== 'playing' || camTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) {
+      const dx = t.clientX - camLastX;
+      const dy = t.clientY - camLastY;
+      camLastX = t.clientX;
+      camLastY = t.clientY;
+      const sens = controlSettings.sensitivity;
+      const ySign = controlSettings.invertY ? -1 : 1;
+      player.camYaw -= dx * 0.006 * sens;
+      player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + dy * 0.0045 * sens * ySign));
+    }
+  }
+}, { passive: true });
+renderer.domElement.addEventListener('touchend', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) camTouchId = null;
+  }
+});
+renderer.domElement.addEventListener('touchcancel', () => {
+  camTouchId = null;
+});
+
+// Mobile action buttons
+mbtnAttack.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (mode === 'playing') combat.startAttack(player, 'light');
+}, { passive: false });
+mbtnHeavy.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (mode === 'playing') combat.startAttack(player, 'heavy');
+}, { passive: false });
+mbtnRoll.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (mode === 'playing') player.startRoll(keys);
+}, { passive: false });
+mbtnBlock.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (mode === 'playing') {
+    player.blocking = true;
+    player.parryWindow = 0.24;
+    mbtnBlock.classList.add('active');
+  }
+}, { passive: false });
+mbtnBlock.addEventListener('touchend', () => {
+  player.blocking = false;
+  mbtnBlock.classList.remove('active');
+});
+mbtnBlock.addEventListener('touchcancel', () => {
+  player.blocking = false;
+  mbtnBlock.classList.remove('active');
+});
+mbtnSprint.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  keys._sprintToggle = !keys._sprintToggle;
+  mbtnSprint.classList.toggle('active', !!keys._sprintToggle);
+}, { passive: false });
+mbtnInteract.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (mode === 'playing') handleInteract();
+}, { passive: false });
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -292,6 +444,7 @@ function animate() {
 
     activeInteract = findInteraction();
     ui.setInteractPrompt(activeInteract ? activeInteract.label : null);
+    if (mbtnInteract) mbtnInteract.classList.toggle('hidden', !activeInteract);
     ui.updateHUD(player, boss, nearbyCount);
     ui.drawMinimap(player, enemies.list, boss, smith, world);
     ui.updateFloatingTexts(dt);
