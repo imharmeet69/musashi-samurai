@@ -446,6 +446,115 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// Gamepad support (Xbox & PlayStation standard mapping)
+let prevPadButtons = [];
+let padBlocking = false;
+window.addEventListener('gamepadconnected', (e) => {
+  ui.showToast(`Controller connected: ${e.gamepad.id.split('(')[0].trim()}`);
+});
+window.addEventListener('gamepaddisconnected', () => {
+  keys._joyX = 0;
+  keys._joyY = 0;
+  if (padBlocking) {
+    player.blocking = false;
+    padBlocking = false;
+  }
+  ui.showToast('Controller disconnected');
+});
+
+function pollGamepad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = Array.from(pads).find((p) => p && p.connected);
+  if (!gp) return;
+
+  const justPressed = (idx) => !!gp.buttons[idx]?.pressed && !prevPadButtons[idx];
+  const isHeld = (idx) => !!gp.buttons[idx]?.pressed;
+  const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v);
+
+  // Start / Options toggles Pause/Resume
+  if (justPressed(9)) {
+    if (mode === 'playing') pauseGame();
+    else if (mode === 'paused') resumeGame();
+    else if (mode === 'cutscene') cutscene.skip();
+  } else if (mode === 'cutscene' && (justPressed(0) || justPressed(1))) {
+    sound.unlock();
+    cutscene.skip();
+  } else if (mode === 'smith' && justPressed(1)) {
+    closeShop();
+  } else if ((mode === 'victory' || mode === 'defeat') && justPressed(0)) {
+    restartGame();
+  } else if (mode === 'playing') {
+    // Left stick movement (only override if touch joystick isn't active)
+    if (joyTouchId === null) {
+      keys._joyX = dz(gp.axes[0] || 0);
+      keys._joyY = dz(gp.axes[1] || 0);
+    }
+
+    // Right stick orbit camera
+    const rx = dz(gp.axes[2] || 0);
+    const ry = dz(gp.axes[3] || 0);
+    if (rx !== 0 || ry !== 0) {
+      const sens = controlSettings.sensitivity;
+      const ySign = controlSettings.invertY ? -1 : 1;
+      player.camYaw -= rx * 2.4 * sens * dt;
+      player.camPitch = Math.max(-0.08, Math.min(0.68, player.camPitch + ry * 1.8 * sens * ySign * dt));
+    }
+
+    // Sprint toggle on L3
+    if (justPressed(10)) {
+      keys._sprintToggle = !keys._sprintToggle;
+    }
+    // Light Attack: RB/R1 or X/Square
+    if (justPressed(5) || justPressed(2)) {
+      sound.unlock();
+      combat.startAttack(player, 'light');
+    }
+    // Heavy Attack: RT/R2 or Y/Triangle
+    if (justPressed(7) || justPressed(3)) {
+      sound.unlock();
+      combat.startAttack(player, 'heavy');
+    }
+    // Dodge / Roll: B/Circle
+    if (justPressed(1)) {
+      player.startRoll(keys);
+    }
+    // Interact: A/Cross
+    if (justPressed(0)) {
+      sound.unlock();
+      handleInteract();
+    }
+    // Block / Parry: LB/L1 or LT/L2
+    const blkHeld = isHeld(4) || isHeld(6);
+    if (blkHeld && !padBlocking) {
+      padBlocking = true;
+      player.blocking = true;
+      player.parryWindow = 0.24;
+    } else if (!blkHeld && padBlocking) {
+      padBlocking = false;
+      player.blocking = false;
+    }
+    // D-Pad Left: Onigiri | D-Pad Right: Choji Oil
+    if (justPressed(14)) {
+      const res = player.eatOnigiri();
+      ui.showToast(res.msg);
+      if (res.ok) {
+        sound.heal();
+        ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), `+${res.heal} HP`, 'heal');
+      }
+    }
+    if (justPressed(15)) {
+      const res = player.applyChojiOil();
+      ui.showToast(res.msg);
+      if (res.ok) {
+        sound.oil();
+        ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'CLEANED!', 'oil');
+      }
+    }
+  }
+
+  prevPadButtons = gp.buttons.map((b) => !!b.pressed);
+}
+
 // Start with intro cutscene (also unlock narration MP3 on first gesture if autoplay blocked)
 cutscene.start(enterGameplay);
 const unlockOnce = () => {
@@ -465,6 +574,7 @@ function animate() {
   const dt = Math.min(0.05, clock.getDelta());
   totalTime += dt;
 
+  pollGamepad(dt);
   world.update(dt, totalTime);
   smith.update(dt, totalTime);
   combat.updateParticles(dt);
