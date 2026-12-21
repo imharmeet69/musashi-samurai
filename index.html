@@ -119,6 +119,12 @@
       <!-- Toast Notifications -->
       <div id="toast-container" class="toast-container"></div>
 
+      <!-- In-game Dialogue Banner -->
+      <div id="dialogue-bar" class="dialogue-bar hidden">
+        <div id="dialogue-speaker" class="dialogue-speaker"></div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+      </div>
+
       <!-- Subtle bottom-right controls legend -->
       <div class="controls-hint">
         WASD Move · Shift Sprint · Space Dodge · LMB/RMB Attack · Q/F Block/Parry · E Interact
@@ -206,6 +212,11 @@
           <label class="setting-check">
             <input id="setting-invert-y" type="checkbox" />
             <span>Invert Camera Vertical (Y)</span>
+          </label>
+
+          <label class="setting-check">
+            <input id="setting-mute" type="checkbox" />
+            <span>Mute Sound Effects</span>
           </label>
 
           <div class="keybind-list">

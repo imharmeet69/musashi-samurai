@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sound } from './audio.js';
 
 export function createCombatSystem(scene, ui) {
   const particles = [];
@@ -30,6 +31,7 @@ export function createCombatSystem(scene, ui) {
     if (type === 'light') {
       player.comboStep = (player.comboStep + 1) % 3;
     }
+    sound.swing(type === 'heavy');
     // Slight forward lunge
     const fwd = new THREE.Vector3(Math.sin(player.facingYaw), 0, Math.cos(player.facingYaw));
     player.vel.addScaledVector(fwd, type === 'heavy' ? 5.2 : 3.4);
@@ -41,8 +43,12 @@ export function createCombatSystem(scene, ui) {
     // Parry window: crisp tap right before impact
     if (player.parryWindow > 0) {
       player.stats.parries += 1;
+      sound.parry();
       spawnSparks(player.pos, 0xffe880, 14, 7.2);
       ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'PARRY!', 'parry');
+      if (player.stats.parries === 1) {
+        ui.showDialogue('Miyamoto Musashi', 'Your guard is broken.', 2600);
+      }
       return { result: 'parried' };
     }
 
@@ -51,6 +57,7 @@ export function createCombatSystem(scene, ui) {
       player.hp = Math.max(0, player.hp - reduced);
       const wear = player.getWearAmount(4.5);
       player.condition = Math.max(0, player.condition - wear);
+      sound.block();
       spawnSparks(player.pos, 0xffd299, 7, 4.5);
       ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.1, 0)), `-${reduced} (BLOCK)`, 'player');
       return { result: 'blocked', damage: reduced };
@@ -58,6 +65,7 @@ export function createCombatSystem(scene, ui) {
 
     player.hp = Math.max(0, player.hp - rawDamage);
     player.hurtTimer = 0.25;
+    sound.hurt();
     if (attackerPos) {
       const knock = player.pos.clone().sub(attackerPos);
       knock.y = 0;
@@ -96,6 +104,7 @@ export function createCombatSystem(scene, ui) {
         const dmg = player.getEffectiveDamage(isHeavy);
         const killed = target.takeDamage(dmg, player.pos, isHeavy ? 10.5 : 5.5);
         hitAny = true;
+        sound.hit(isHeavy);
 
         spawnSparks(target.pos, isHeavy ? 0xffae4a : 0xffe4b5, isHeavy ? 12 : 7, isHeavy ? 7 : 5);
         ui.spawnFloatingText(
@@ -120,6 +129,7 @@ export function createCombatSystem(scene, ui) {
       player.condition = Math.max(0, player.condition - player.getWearAmount(baseWear));
       if (prevCond >= 50 && player.condition < 50) {
         ui.showToast('Your blade is rusting! Press [C] to apply Choji Oil.');
+        ui.showDialogue('Miyamoto Musashi', 'Rust creeps along the edge. I need Choji Oil.');
       } else if (prevCond > 0 && player.condition <= 0) {
         ui.showToast('Blade severely dulled! Damage heavily reduced.');
       }

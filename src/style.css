@@ -737,6 +737,36 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
+/* Dialogue Banner */
+.dialogue-bar {
+  position: absolute;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(640px, 88vw);
+  padding: 11px 20px;
+  background: linear-gradient(90deg, rgba(14, 10, 8, 0.1), rgba(14, 10, 8, 0.9) 14%, rgba(14, 10, 8, 0.9) 86%, rgba(14, 10, 8, 0.1));
+  border-top: 1px solid var(--border-gold);
+  border-bottom: 1px solid var(--border-gold);
+  text-align: center;
+  z-index: 13;
+}
+
+.dialogue-speaker {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 3px;
+}
+
+.dialogue-text {
+  font-size: 0.94rem;
+  font-style: italic;
+  color: var(--parchment);
+  text-shadow: 0 2px 6px #000;
+}
+
 /* Weaponsmith Modal */
 .modal {
   position: fixed;

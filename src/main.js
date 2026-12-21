@@ -7,6 +7,7 @@ import { createBoss } from './boss.js';
 import { createWeaponsmith } from './smith.js';
 import { createCutscene } from './cutscene.js';
 import { createUI } from './ui.js';
+import { sound } from './audio.js';
 
 const container = document.getElementById('game-container');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -76,8 +77,10 @@ function exitPointerLockSafe() {
 
 function enterGameplay() {
   mode = 'playing';
+  sound.unlock();
   ui.setLockHint(false);
   ui.showToast('Level 1: Path to the Enemy Castle');
+  ui.showDialogue('Miyamoto Musashi', 'The road north is long. I must keep my steel clean.');
   requestPointerLockSafe();
 }
 
@@ -85,6 +88,7 @@ function openShop() {
   mode = 'smith';
   exitPointerLockSafe();
   ui.setLockHint(false);
+  ui.showDialogue('Master Weaponsmith', 'Steel remembers every battle. Bring me Ryo, and I will forge it anew.');
   ui.openSmith(player, smith);
 }
 
@@ -156,6 +160,7 @@ function handleInteract() {
     const p = activeInteract.pickup;
     p.collected = true;
     p.mesh.visible = false;
+    sound.pickup();
     if (p.type === 'choji_oil') {
       player.chojiOil += 1;
       ui.showToast('Found Choji Oil! Press [C] to clean your blade.');
@@ -180,6 +185,9 @@ ui.el.settingSensitivity.addEventListener('input', (e) => {
 });
 ui.el.settingInvertY.addEventListener('change', (e) => {
   controlSettings.invertY = e.target.checked;
+});
+ui.el.settingMute.addEventListener('change', (e) => {
+  sound.setMuted(e.target.checked);
 });
 
 // Pointer Lock events
@@ -253,12 +261,14 @@ window.addEventListener('keydown', (e) => {
     const res = player.eatOnigiri();
     ui.showToast(res.msg);
     if (res.ok) {
+      sound.heal();
       ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), `+${res.heal} HP`, 'heal');
     }
   } else if (e.code === 'KeyC' || e.code === 'Digit2') {
     const res = player.applyChojiOil();
     ui.showToast(res.msg);
     if (res.ok) {
+      sound.oil();
       ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'CLEANED!', 'oil');
     }
   } else if (e.code === 'KeyE') {
@@ -279,6 +289,7 @@ slotOnigiri.addEventListener('click', () => {
   const res = player.eatOnigiri();
   ui.showToast(res.msg);
   if (res.ok) {
+    sound.heal();
     ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), `+${res.heal} HP`, 'heal');
   }
 });
@@ -287,6 +298,7 @@ slotOil.addEventListener('click', () => {
   const res = player.applyChojiOil();
   ui.showToast(res.msg);
   if (res.ok) {
+    sound.oil();
     ui.spawnFloatingText(player.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'CLEANED!', 'oil');
   }
 });
@@ -440,7 +452,12 @@ function animate() {
     const targets = [...enemies.list, boss];
     combat.updatePlayerAttack(dt, player, targets, world);
     const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders);
+    const wasBossEngaged = boss.engaged;
     boss.update(dt, player, combat, totalTime);
+    if (!wasBossEngaged && boss.engaged) {
+      sound.bossEngaged();
+      ui.showDialogue('Kuroda the Gatekeeper', 'Turn back, ronin! None cross this bridge toward my lord’s castle!', 4600);
+    }
 
     activeInteract = findInteraction();
     ui.setInteractPrompt(activeInteract ? activeInteract.label : null);
@@ -451,6 +468,8 @@ function animate() {
 
     if (!boss.alive) {
       mode = 'victory';
+      sound.victory();
+      ui.showDialogue('Kuroda the Gatekeeper', 'Impossible... the road to the castle lies open...', 4500);
       exitPointerLockSafe();
       ui.setLockHint(false);
       ui.showEndScreen(true, player);

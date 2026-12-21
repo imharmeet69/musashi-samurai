@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WEAPON_CATALOG } from './player.js';
 import { SHOP_PRICES, getUpgradeCost } from './smith.js';
+import { sound } from './audio.js';
 
 export function createUI(camera) {
   const el = {
@@ -49,7 +50,11 @@ export function createUI(camera) {
     settingSensitivity: document.getElementById('setting-sensitivity'),
     sensValue: document.getElementById('sens-value'),
     settingInvertY: document.getElementById('setting-invert-y'),
+    settingMute: document.getElementById('setting-mute'),
     minimapCanvas: document.getElementById('minimap-canvas'),
+    dialogueBar: document.getElementById('dialogue-bar'),
+    dialogueSpeaker: document.getElementById('dialogue-speaker'),
+    dialogueText: document.getElementById('dialogue-text'),
 
     endOverlay: document.getElementById('end-overlay'),
     endStamp: document.getElementById('end-stamp'),
@@ -95,6 +100,19 @@ export function createUI(camera) {
       el.interactText.textContent = label;
       el.interactPrompt.classList.remove('hidden');
     }
+  }
+
+  let dialogueTimeout = null;
+
+  function showDialogue(speaker, text, durationMs = 4200) {
+    if (!el.dialogueBar) return;
+    el.dialogueSpeaker.textContent = speaker;
+    el.dialogueText.textContent = `“${text}”`;
+    el.dialogueBar.classList.remove('hidden');
+    clearTimeout(dialogueTimeout);
+    dialogueTimeout = setTimeout(() => {
+      el.dialogueBar.classList.add('hidden');
+    }, durationMs);
   }
 
   function showToast(text) {
@@ -194,6 +212,7 @@ export function createUI(camera) {
     if (upBtn) {
       upBtn.onclick = () => {
         const res = smith.buyUpgrade(player);
+        if (res.ok) sound.forge();
         showToast(res.msg);
         onRefresh();
       };
@@ -218,11 +237,13 @@ export function createUI(camera) {
     `;
     document.getElementById('btn-buy-oil').onclick = () => {
       const res = smith.buySupply(player, 'choji_oil');
+      if (res.ok) sound.pickup();
       showToast(res.msg);
       onRefresh();
     };
     document.getElementById('btn-buy-onigiri').onclick = () => {
       const res = smith.buySupply(player, 'onigiri');
+      if (res.ok) sound.pickup();
       showToast(res.msg);
       onRefresh();
     };
@@ -245,6 +266,7 @@ export function createUI(camera) {
       `;
       row.querySelector('button').onclick = () => {
         const res = smith.buyOrEquipWeapon(player, w.id);
+        if (res.ok) sound.forge();
         showToast(res.msg);
         onRefresh();
       };
@@ -388,6 +410,7 @@ export function createUI(camera) {
     setLockHint,
     setInteractPrompt,
     showToast,
+    showDialogue,
     spawnFloatingText,
     updateFloatingTexts,
     updateHUD,
