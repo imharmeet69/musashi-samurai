@@ -3,7 +3,7 @@ import { sound } from './audio.js';
 
 const SHOTS = [
   {
-    duration: 7.5,
+    duration: 14.5,
     audio: 'cutscene_1',
     startPos: new THREE.Vector3(-12, 8.5, 62),
     endPos: new THREE.Vector3(7, 5.2, 54),
@@ -12,7 +12,7 @@ const SHOTS = [
     caption: 'War has engulfed the provinces of Japan. Behind these allied gates, Miyamoto Musashi readies his blade for the long march north.',
   },
   {
-    duration: 8.0,
+    duration: 15.5,
     audio: 'cutscene_2',
     startPos: new THREE.Vector3(-16, 11, 44),
     endPos: new THREE.Vector3(14, 9.5, -14),
@@ -21,7 +21,7 @@ const SHOTS = [
     caption: 'Between him and the enemy stronghold lie misty bamboo groves, forgotten shrines, and roaming warbands eager to claim a ronin’s head.',
   },
   {
-    duration: 8.5,
+    duration: 16.8,
     audio: 'cutscene_3',
     startPos: new THREE.Vector3(9, 7.5, -36),
     endPos: new THREE.Vector3(0, 6.2, -48),

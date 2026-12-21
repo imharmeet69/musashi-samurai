@@ -46,6 +46,7 @@ export function createUI(camera) {
     pauseModal: document.getElementById('pause-modal'),
     btnResume: document.getElementById('btn-resume'),
     btnToggleControls: document.getElementById('btn-toggle-controls'),
+    btnQuit: document.getElementById('btn-quit'),
     controlSettingsPanel: document.getElementById('control-settings-panel'),
     settingSensitivity: document.getElementById('setting-sensitivity'),
     sensValue: document.getElementById('sens-value'),

@@ -115,6 +115,24 @@ function resumeGame() {
   requestPointerLockSafe();
 }
 
+function quitToTitle() {
+  sound.stopVoice();
+  ui.closePause();
+  ui.closeSmith();
+  ui.hideEndScreen();
+  exitPointerLockSafe();
+  for (const k of Object.keys(keys)) keys[k] = false;
+  player.reset();
+  enemies.reset();
+  boss.reset();
+  for (const p of world.pickups) {
+    p.collected = false;
+    p.mesh.visible = true;
+  }
+  mode = 'cutscene';
+  cutscene.start(enterGameplay);
+}
+
 function restartGame() {
   ui.hideEndScreen();
   player.reset();
@@ -179,6 +197,7 @@ ui.el.btnRestart.addEventListener('click', () => restartGame());
 ui.el.btnPause.addEventListener('click', () => pauseGame());
 ui.el.btnResume.addEventListener('click', () => resumeGame());
 ui.el.btnToggleControls.addEventListener('click', () => ui.toggleControlSettings());
+ui.el.btnQuit.addEventListener('click', () => quitToTitle());
 ui.el.settingSensitivity.addEventListener('input', (e) => {
   controlSettings.sensitivity = parseFloat(e.target.value);
   ui.el.sensValue.textContent = `${controlSettings.sensitivity.toFixed(1)}×`;
