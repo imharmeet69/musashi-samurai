@@ -453,7 +453,7 @@ function animate() {
     combat.updatePlayerAttack(dt, player, targets, world);
     const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders, (speaker, pos) => {
       sound.alertShout();
-      ui.showDialogue(speaker, 'Oi! Enemy is there!', 3200);
+      ui.showDialogue(speaker, 'OI! ENEMY IS THERE!', 3000, { scream: true });
       ui.spawnFloatingText(pos.clone().add(new THREE.Vector3(0, 2.5, 0)), '!', 'heavy');
     });
     const wasBossEngaged = boss.engaged;

@@ -102,18 +102,9 @@ export function createUI(camera) {
     }
   }
 
-  let dialogueTimeout = null;
-
-  function showDialogue(speaker, text, durationMs = 4200) {
-    if (!el.dialogueBar) return;
-    el.dialogueSpeaker.textContent = speaker;
-    el.dialogueText.textContent = `“${text}”`;
-    el.dialogueBar.classList.remove('hidden');
-    sound.speak(speaker, text);
-    clearTimeout(dialogueTimeout);
-    dialogueTimeout = setTimeout(() => {
-      el.dialogueBar.classList.add('hidden');
-    }, durationMs);
+  function showDialogue(speaker, text, _durationMs = 4200, opts = {}) {
+    // Voice-only dialogues (no banner covering the screen)
+    sound.speak(speaker, text, opts);
   }
 
   function showToast(text) {

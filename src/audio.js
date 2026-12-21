@@ -58,9 +58,42 @@ function tone(c, freqStart, freqEnd, duration, gainPeak, oscType = 'sine', delay
   osc.stop(t + duration + 0.02);
 }
 
+let speechVoices = [];
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechVoices = window.speechSynthesis.getVoices();
+  } catch {
+    speechVoices = [];
+  }
+}
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+function pickVoice(preferDeep = false) {
+  if (!speechVoices.length) loadVoices();
+  const en = speechVoices.filter((v) => /^en/i.test(v.lang));
+  const pool = en.length ? en : speechVoices;
+  if (!pool.length) return null;
+  if (preferDeep) {
+    return pool.find((v) => /male|daniel|david|alex|fred|george|ryan/i.test(v.name)) || pool[0];
+  }
+  return pool.find((v) => /male|david|mark|alex|daniel|guy|ryan/i.test(v.name)) || pool[0];
+}
+
 export const sound = {
   unlock() {
     ensureContext();
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // ignore
+      }
+    }
   },
   isMuted() {
     return muted;
@@ -71,26 +104,34 @@ export const sound = {
       window.speechSynthesis.cancel();
     }
   },
-  speak(speaker, text) {
+  speak(speaker, text, opts = {}) {
     if (muted || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
       const utter = new SpeechSynthesisUtterance(text);
       const s = speaker.toLowerCase();
-      if (s.includes('kuroda')) {
-        utter.pitch = 0.62;
+      const isDeep = s.includes('kuroda') || s.includes('smith');
+      const voice = pickVoice(isDeep);
+      if (voice) utter.voice = voice;
+
+      if (opts.scream) {
+        utter.pitch = 1.28;
+        utter.rate = 1.22;
+        utter.volume = 1.0;
+      } else if (s.includes('kuroda')) {
+        utter.pitch = 0.58;
         utter.rate = 0.86;
+        utter.volume = 1.0;
       } else if (s.includes('smith')) {
-        utter.pitch = 0.78;
+        utter.pitch = 0.76;
         utter.rate = 0.92;
-      } else if (s.includes('ashigaru') || s.includes('samurai') || s.includes('patrol')) {
-        utter.pitch = 1.08;
-        utter.rate = 1.12;
+        utter.volume = 0.95;
       } else {
-        utter.pitch = 0.86;
-        utter.rate = 0.95;
+        utter.pitch = 0.88;
+        utter.rate = 0.96;
+        utter.volume = 0.95;
       }
-      utter.volume = 0.85;
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore speech synthesis errors on restricted browsers
@@ -98,10 +139,11 @@ export const sound = {
   },
   alertShout() {
     const c = ensureContext();
-    if (!c) return;
-    // Quick warning drum/horn cue before the voice line
-    tone(c, 320, 480, 0.14, 0.15, 'triangle');
-    tone(c, 180, 140, 0.24, 0.18, 'sawtooth', 0.08);
+    if (c) {
+      // Urgent sharp shout cue layered under the voice
+      tone(c, 390, 560, 0.12, 0.18, 'sawtooth', 0);
+      tone(c, 520, 290, 0.18, 0.14, 'triangle', 0.1);
+    }
   },
   swing(heavy = false) {
     const c = ensureContext();
