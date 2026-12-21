@@ -109,6 +109,7 @@ export function createUI(camera) {
     el.dialogueSpeaker.textContent = speaker;
     el.dialogueText.textContent = `“${text}”`;
     el.dialogueBar.classList.remove('hidden');
+    sound.speak(speaker, text);
     clearTimeout(dialogueTimeout);
     dialogueTimeout = setTimeout(() => {
       el.dialogueBar.classList.add('hidden');

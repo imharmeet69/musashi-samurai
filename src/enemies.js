@@ -188,7 +188,10 @@ export function createEnemies(scene) {
     }
   }
 
-  function update(dt, player, combat, camera, colliders) {
+  let alertCooldown = 0;
+
+  function update(dt, player, combat, camera, colliders, onSpotPlayer) {
+    if (alertCooldown > 0) alertCooldown = Math.max(0, alertCooldown - dt);
     let nearbyCount = 0;
     for (const e of list) {
       if (!e.alive) continue;
@@ -231,6 +234,18 @@ export function createEnemies(scene) {
         }
         if (dist < e.aggroRange && player.pos.z < 46) {
           e.state = 'chase';
+          // Alert nearby patrol allies to converge
+          for (const ally of list) {
+            if (ally !== e && ally.alive && ally.state === 'patrol') {
+              const ad = Math.hypot(ally.pos.x - e.pos.x, ally.pos.z - e.pos.z);
+              if (ad < 26) ally.state = 'chase';
+            }
+          }
+          if (onSpotPlayer && alertCooldown <= 0) {
+            alertCooldown = 6.0;
+            const speaker = e.type === 'samurai' ? 'Enemy Samurai' : 'Enemy Ashigaru';
+            onSpotPlayer(speaker, e.pos);
+          }
         }
       } else if (e.state === 'chase') {
         if (dist > e.aggroRange * 1.65 || player.pos.z > 48) {

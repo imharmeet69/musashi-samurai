@@ -67,6 +67,41 @@ export const sound = {
   },
   setMuted(val) {
     muted = !!val;
+    if (muted && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  },
+  speak(speaker, text) {
+    if (muted || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const s = speaker.toLowerCase();
+      if (s.includes('kuroda')) {
+        utter.pitch = 0.62;
+        utter.rate = 0.86;
+      } else if (s.includes('smith')) {
+        utter.pitch = 0.78;
+        utter.rate = 0.92;
+      } else if (s.includes('ashigaru') || s.includes('samurai') || s.includes('patrol')) {
+        utter.pitch = 1.08;
+        utter.rate = 1.12;
+      } else {
+        utter.pitch = 0.86;
+        utter.rate = 0.95;
+      }
+      utter.volume = 0.85;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors on restricted browsers
+    }
+  },
+  alertShout() {
+    const c = ensureContext();
+    if (!c) return;
+    // Quick warning drum/horn cue before the voice line
+    tone(c, 320, 480, 0.14, 0.15, 'triangle');
+    tone(c, 180, 140, 0.24, 0.18, 'sawtooth', 0.08);
   },
   swing(heavy = false) {
     const c = ensureContext();

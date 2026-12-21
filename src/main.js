@@ -451,7 +451,11 @@ function animate() {
     player.update(dt, keys, world.colliders, camera, true);
     const targets = [...enemies.list, boss];
     combat.updatePlayerAttack(dt, player, targets, world);
-    const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders);
+    const nearbyCount = enemies.update(dt, player, combat, camera, world.colliders, (speaker, pos) => {
+      sound.alertShout();
+      ui.showDialogue(speaker, 'Oi! Enemy is there!', 3200);
+      ui.spawnFloatingText(pos.clone().add(new THREE.Vector3(0, 2.5, 0)), '!', 'heavy');
+    });
     const wasBossEngaged = boss.engaged;
     boss.update(dt, player, combat, totalTime);
     if (!wasBossEngaged && boss.engaged) {
