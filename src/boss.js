@@ -102,10 +102,10 @@ export function createBoss(scene) {
     pos: new THREE.Vector3(0, getTerrainHeight(0, -64), -64),
     vel: new THREE.Vector3(),
     radius: 1.25,
-    hp: 340,
-    maxHp: 340,
-    damage: 24,
-    goldReward: 120,
+    hp: 440,
+    maxHp: 440,
+    damage: 30,
+    goldReward: 150,
     alive: true,
     engaged: false,
     facingYaw: 0,
@@ -184,11 +184,11 @@ export function createBoss(scene) {
         boss.facingYaw = Math.atan2(toPlayer.x, toPlayer.z);
         if (dist <= 4.3) {
           boss.state = 'telegraph';
-          boss.stateTimer = 0.56;
-          boss.comboCount = Math.random() < 0.55 ? 2 : 3;
+          boss.stateTimer = 0.45;
+          boss.comboCount = Math.random() < 0.4 ? 2 : 3;
         } else {
           toPlayer.normalize();
-          boss.pos.addScaledVector(toPlayer, 5.2 * dt);
+          boss.pos.addScaledVector(toPlayer, 6.0 * dt);
           boss.walkCycle += dt * 7;
         }
       } else if (boss.state === 'telegraph') {
@@ -225,7 +225,7 @@ export function createBoss(scene) {
             boss.parts.telegraphMat.opacity = 0.95;
           } else {
             boss.state = 'recover';
-            boss.stateTimer = 1.05;
+            boss.stateTimer = 0.8;
           }
         }
       } else if (boss.state === 'slam_windup') {
@@ -235,7 +235,7 @@ export function createBoss(scene) {
         if (boss.stateTimer <= 0) {
           boss.parts.telegraphMat.opacity = 0;
           boss.state = 'recover';
-          boss.stateTimer = 1.25;
+          boss.stateTimer = 0.95;
           boss.parts.weaponArm.rotation.set(0.95, 0, 0);
           combat.spawnSparks(boss.pos, 0xff7b2e, 18, 8.5);
           if (dist < 5.6) {

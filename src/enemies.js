@@ -130,7 +130,7 @@ export function createEnemies(scene) {
       parts.root.position.set(cfg.x, y, cfg.z);
       scene.add(parts.root);
 
-      const maxHp = isSamurai ? 85 : 52;
+      const maxHp = isSamurai ? 115 : 70;
       const enemy = {
         type: cfg.type,
         isBoss: false,
@@ -141,10 +141,10 @@ export function createEnemies(scene) {
         radius: isSamurai ? 0.78 : 0.68,
         hp: maxHp,
         maxHp,
-        damage: isSamurai ? 18 : 11,
-        goldReward: isSamurai ? 32 : 18,
-        speed: isSamurai ? 4.7 : 4.2,
-        aggroRange: 17,
+        damage: isSamurai ? 24 : 15,
+        goldReward: isSamurai ? 40 : 22,
+        speed: isSamurai ? 5.5 : 4.9,
+        aggroRange: 20,
         attackRange: isSamurai ? 2.6 : 2.9,
         patrolPoints: cfg.patrol,
         patrolIdx: 0,
@@ -180,7 +180,7 @@ export function createEnemies(scene) {
 
         onParried() {
           enemy.state = 'stagger';
-          enemy.stateTimer = 1.1;
+          enemy.stateTimer = 0.9;
           enemy.parts.telegraphMat.opacity = 0;
         },
       };
@@ -254,7 +254,7 @@ export function createEnemies(scene) {
           e.facingYaw = Math.atan2(toPlayer.x, toPlayer.z);
           if (dist <= e.attackRange) {
             e.state = 'telegraph';
-            e.stateTimer = e.type === 'samurai' ? 0.48 : 0.55;
+            e.stateTimer = e.type === 'samurai' ? 0.38 : 0.44;
           } else {
             toPlayer.normalize();
             e.pos.addScaledVector(toPlayer, e.speed * dt);
@@ -281,7 +281,7 @@ export function createEnemies(scene) {
         e.parts.weaponArm.rotation.x = 0.85;
         if (e.stateTimer <= 0) {
           e.state = 'recover';
-          e.stateTimer = 0.85;
+          e.stateTimer = 0.58;
         }
       } else if (e.state === 'recover') {
         e.stateTimer -= dt;
